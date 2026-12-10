@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Walk-In Leaderboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  --bg: #0b0f1a;
+  --panel: rgba(255, 255, 255, 0.04);
+  --panel-2: rgba(255, 255, 255, 0.07);
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #e8ecf5;
+  --muted: #8a93a8;
+  --accent: #7c5cff;
+  --accent-2: #22d3ee;
+  --green: #34d399;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --gold: #f5c451;
+  --silver: #cbd5e1;
+  --bronze: #d99a6c;
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.bg-glow {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(900px 500px at 10% -10%, rgba(124, 92, 255, 0.22), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(34, 211, 238, 0.14), transparent 60%),
+    radial-gradient(700px 600px at 50% 120%, rgba(124, 92, 255, 0.10), transparent 60%);
+}
+
+h1, h2, .kpi-value, .podium-num, .brand-mark { font-family: "Space Grotesk", "Inter", sans-serif; }
+
+.muted { color: var(--muted); }
+
+/* ---------- top bar ---------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 22px clamp(16px, 4vw, 48px);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(11, 15, 26, 0.72);
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-mark {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: grid; place-items: center; font-weight: 700; font-size: 22px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 8px 24px rgba(124, 92, 255, 0.35);
+}
+.brand h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+.top-actions { display: flex; align-items: center; gap: 12px; }
+.live { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.live i {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6); animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+  70% { box-shadow: 0 0 0 8px rgba(52, 211, 153, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+}
+.demo-badge {
+  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+  color: var(--amber); background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.3);
+}
+.btn-icon {
+  width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--panel); color: var(--text); cursor: pointer; display: grid; place-items: center;
+  transition: background .2s, transform .2s;
+}
+.btn-icon:hover { background: var(--panel-2); }
+.btn-icon.spin svg { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- layout ---------- */
+main { padding: 28px clamp(16px, 4vw, 48px) 48px; max-width: 1400px; margin: 0 auto; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
+.segmented { display: inline-flex; padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border); }
+.seg {
+  border: 0; background: transparent; color: var(--muted); font: 600 14px "Inter", sans-serif;
+  padding: 8px 20px; border-radius: 9px; cursor: pointer; transition: all .2s;
+}
+.seg.active { color: #fff; background: linear-gradient(135deg, var(--accent), #5b8cff); box-shadow: 0 6px 18px rgba(124, 92, 255, 0.35); }
+
+.filters { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.search {
+  display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; min-width: 240px;
+  border-radius: 10px; background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+}
+.search input { background: transparent; border: 0; outline: 0; color: var(--text); font: 14px "Inter", sans-serif; width: 100%; }
+
+.switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13px; color: var(--muted); }
+.switch input { display: none; }
+.slider { width: 36px; height: 20px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); position: relative; transition: background .2s; }
+.slider::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
+.switch input:checked + .slider { background: rgba(124, 92, 255, 0.35); }
+.switch input:checked + .slider::after { transform: translateX(16px); background: #fff; }
+
+/* ---------- KPI cards ---------- */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 26px; }
+.kpi {
+  background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px;
+  position: relative; overflow: hidden;
+}
+.kpi::before {
+  content: ""; position: absolute; inset: 0 0 auto 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2)); opacity: .7;
+}
+.kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+.kpi-value { font-size: 34px; font-weight: 700; margin-top: 8px; letter-spacing: -0.02em; }
+.kpi-foot { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.kpi-ring { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ring { width: 78px; height: 78px; transform: rotate(-90deg); flex-shrink: 0; }
+.ring-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 12; }
+.ring-fg { fill: none; stroke: url(#ringGrad); stroke-width: 12; stroke-linecap: round; stroke-dasharray: 314.16; stroke-dashoffset: 314.16; transition: stroke-dashoffset 1s ease; }
+
+/* ---------- podium ---------- */
+.podium { display: grid; grid-template-columns: 1fr 1.12fr 1fr; gap: 16px; align-items: end; margin-bottom: 26px; }
+.podium-card {
+  border-radius: var(--radius); padding: 22px 18px; text-align: center; position: relative;
+  border: 1px solid var(--border); background: var(--panel);
+}
+.podium-card.p1 { padding-top: 30px; background: linear-gradient(180deg, rgba(245,196,81,0.14), rgba(245,196,81,0.02)); border-color: rgba(245,196,81,0.35); }
+.podium-card.p2 { background: linear-gradient(180deg, rgba(203,213,225,0.10), rgba(203,213,225,0.02)); }
+.podium-card.p3 { background: linear-gradient(180deg, rgba(217,154,108,0.12), rgba(217,154,108,0.02)); }
+.medal {
+  position: absolute; top: -14px; left: 50%; transform: translateX(-50%);
+  width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 14px "Space Grotesk", sans-serif; color: #1a1205;
+}
+.p1 .medal { background: var(--gold); box-shadow: 0 0 18px rgba(245,196,81,0.6); }
+.p2 .medal { background: var(--silver); }
+.p3 .medal { background: var(--bronze); }
+.podium-avatar { width: 58px; height: 58px; margin: 6px auto 10px; font-size: 20px; }
+.p1 .podium-avatar { width: 70px; height: 70px; font-size: 24px; }
+.podium-name { font-weight: 600; font-size: 15px; }
+.podium-num { font-size: 26px; font-weight: 700; margin-top: 6px; }
+.podium-num small { font-size: 14px; color: var(--muted); font-weight: 500; }
+.podium-pct { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+/* ---------- table ---------- */
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 18px 22px 8px; }
+.card-head h2 { font-size: 18px; font-weight: 600; }
+.card-head p { font-size: 13px; }
+.table-wrap { overflow-x: auto; }
+.rank-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rank-table th {
+  text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted);
+  font-weight: 600; padding: 12px 14px; border-bottom: 1px solid var(--border); white-space: nowrap;
+}
+.rank-table td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.045); white-space: nowrap; }
+.rank-table tbody tr { transition: background .15s; animation: rowIn .4s ease both; }
+.rank-table tbody tr:hover { background: rgba(255,255,255,0.035); }
+.rank-table tr.inactive { opacity: .45; }
+@keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; }
+.c-rank { width: 56px; }
+.c-progress { min-width: 180px; }
+
+.rank-badge {
+  width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  font: 700 13px "Space Grotesk", sans-serif; background: var(--panel-2); color: var(--muted);
+}
+.rank-badge.r1 { background: var(--gold); color: #1a1205; }
+.rank-badge.r2 { background: var(--silver); color: #111827; }
+.rank-badge.r3 { background: var(--bronze); color: #1a0f08; }
+
+.person { display: flex; align-items: center; gap: 12px; }
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+  font-weight: 600; font-size: 13px; color: #fff;
+}
+.person-name { font-weight: 600; }
+.person-mail { font-size: 12px; color: var(--muted); }
+
+.bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: inherit; width: 0; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+.bar.good > span { background: linear-gradient(90deg, #10b981, var(--green)); }
+.bar.mid > span { background: linear-gradient(90deg, #f59e0b, var(--amber)); }
+.bar.low > span { background: linear-gradient(90deg, #ef4444, var(--red)); }
+
+.pct.good { color: var(--green); font-weight: 600; }
+.pct.mid { color: var(--amber); font-weight: 600; }
+.pct.low { color: var(--red); font-weight: 600; }
+.gap-zero { color: var(--green); }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.good { color: var(--green); background: rgba(52,211,153,0.12); }
+.chip.mid { color: var(--amber); background: rgba(251,191,36,0.12); }
+.chip.low { color: var(--red); background: rgba(248,113,113,0.12); }
+.chip.off { color: var(--muted); background: rgba(255,255,255,0.06); }
+
+.empty { padding: 28px; text-align: center; color: var(--muted); }
+.foot { font-size: 12.5px; margin-top: 16px; text-align: center; }
+
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: #1f2937; border: 1px solid rgba(248,113,113,0.4); color: #fecaca;
+  padding: 12px 18px; border-radius: 12px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); max-width: 90vw;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+span.seg { cursor: default; display: inline-block; }
+@media (max-width: 720px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .ring { display: none; }
+  .podium { gap: 8px; }
+  .podium-card { padding: 18px 6px 12px; }
+  .podium-card.p1 { padding-top: 22px; }
+  .podium-avatar, .p1 .podium-avatar { width: 40px; height: 40px; font-size: 14px; }
+  .podium-name { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .podium-num { font-size: 20px; }
+  .podium-pct { font-size: 11px; }
+  .person-mail { display: none; }
+  .rank-table td, .rank-table th { padding: 10px 10px; }
+  .search { min-width: 0; flex: 1; }
+  .topbar { flex-wrap: wrap; }
+  .kpi-value { font-size: 28px; }
+}
+
+</style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">W</div>
+      <div>
+        <h1 id="title">Walk-In Leaderboard</h1>
+        <p class="sub"><span id="team">Team</span> · <span id="today">—</span></p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="demoBadge" class="demo-badge" hidden>Demo data</span>
+      <span class="live"><i></i><span id="updated">Loading…</span></span>
+      <button id="refreshBtn" class="btn-icon" title="Refresh">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <div class="segmented"><span class="seg active">Today</span></div>
+      <div class="filters">
+        <div class="search">
+          <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.5 6.5 0 1 0 9.5 16a6.47 6.47 0 0 0 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14"/></svg>
+          <input id="search" type="text" placeholder="Search counselor" />
+        </div>
+        <label class="switch">
+          <input id="showInactive" type="checkbox" />
+          <span class="slider"></span>
+          <span class="switch-label">Show not working</span>
+        </label>
+      </div>
+    </div>
+
+    <section class="kpis">
+      <article class="kpi">
+        <p class="kpi-label">Team target</p>
+        <p class="kpi-value" id="kTarget">—</p>
+        <p class="kpi-foot" id="kTargetFoot">&nbsp;</p>
+      </article>
+      <article class="kpi">
+        <p class="kpi-label">Walk-ins achieved</p>
+        <p class="kpi-value" id="kAch">—</p>
+        <p class="kpi-foot" id="kAchFoot">&nbsp;</p>
+      </article>
+      <article class="kpi kpi-ring">
+        <div>
+          <p class="kpi-label">Achievement</p>
+          <p class="kpi-value" id="kPct">—</p>
+          <p class="kpi-foot" id="kGap">&nbsp;</p>
+        </div>
+        <svg class="ring" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#7c5cff" />
+              <stop offset="100%" stop-color="#22d3ee" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r="50" class="ring-bg" />
+          <circle cx="60" cy="60" r="50" class="ring-fg" id="ringFg" />
+        </svg>
+      </article>
+      <article class="kpi">
+        <p class="kpi-label">Counselors on target</p>
+        <p class="kpi-value" id="kOn">—</p>
+        <p class="kpi-foot" id="kOnFoot">&nbsp;</p>
+      </article>
+    </section>
+
+    <section class="podium" id="podium"></section>
+
+    <section class="card table-card">
+      <div class="card-head">
+        <h2>Ranking: target vs achievement</h2>
+        <p class="muted" id="rankNote">Ranked by achievement %, then walk-ins done</p>
+      </div>
+      <div class="table-wrap">
+        <table class="rank-table">
+          <thead>
+            <tr>
+              <th class="c-rank">#</th>
+              <th>Counselor</th>
+              <th class="num">Target</th>
+              <th class="num">Achieved</th>
+              <th class="c-progress">Progress</th>
+              <th class="num">Ach %</th>
+              <th class="num">Gap</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="empty" id="empty" hidden>No counselors match your search.</p>
+    </section>
+
+    <p class="foot muted" id="footNote"></p>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script>
+// ====== SETTINGS: paste the "Publish to web" CSV link (…output=csv) or an Apps Script URL (…/exec) ======
+window.DASHBOARD_CONFIG = {
+  API_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSqLjc1-xnnn-BvHF076WONmtF5mSbKnJU2enJFdbWORtuX0ZZby8orPXZpsBui19n9Yt7kSScz283b/pub?gid=1487205121&single=true&output=csv",
+  TEAM: "Team Pravin",
+  TITLE: "Walk-In Leaderboard",
+  REFRESH_SECONDS: 30
+};
+if (!/^https:\/\//.test(window.DASHBOARD_CONFIG.API_URL)) window.DASHBOARD_CONFIG.API_URL = "";
+</script>
+  <script>
+(function () {
+  "use strict";
+
+  const CFG = Object.assign(
+    { API_URL: "", TITLE: "Walk-In Leaderboard", REFRESH_SECONDS: 30 },
+    window.DASHBOARD_CONFIG || {}
+  );
+  const params = new URLSearchParams(location.search);
+  const DEMO = params.get("demo") === "1";
+
+  const state = { data: null, query: "", showInactive: false };
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- data ----------
+  async function load(force) {
+    const btn = $("refreshBtn");
+    btn.classList.add("spin");
+    try {
+      let payload;
+      if (DEMO) {
+        payload = demoPayload();
+      } else if (!CFG.API_URL) {
+        throw new Error("index.html mein PASTE_LINK_HERE ki jagah link nahi dala");
+      } else {
+        const url = CFG.API_URL + (CFG.API_URL.includes("?") ? "&" : "?") +
+          (force ? "refresh=1&" : "") + "t=" + Date.now();
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const text = await res.text();
+        if (/output=csv|format=csv/.test(CFG.API_URL)) {
+          payload = fromGrid(parseCSV(text));
+          state.data = payload;
+          render();
+          return;
+        }
+        let body;
+        try { body = JSON.parse(text); } catch (e) { throw new Error("link sahi nahi hai (JSON/CSV nahi mila)"); }
+        if (Array.isArray(body)) payload = fromGrid(body);
+        else if (body && body.ok) payload = body;
+        else throw new Error((body && body.error) || "unexpected response");
+      }
+      state.data = payload;
+      render();
+    } catch (err) {
+      toast("Data load nahi hua: " + err.message);
+      $("updated").textContent = "Update failed";
+    } finally {
+      btn.classList.remove("spin");
+    }
+  }
+
+  // Turns the 'Walk-Ins Ranking' grid into the dashboard payload.
+  function fromGrid(grid) {
+    const norm = (v) => String(v == null ? "" : v).trim().toLowerCase();
+    const h = grid.findIndex((r) => Array.isArray(r) && r.some((c) => norm(c) === "associate"));
+    if (h < 0) {
+      const first = grid[0] && grid[0][0];
+      throw new Error("'Associate' header not found");
+    }
+    const head = grid[h].map(norm);
+    const col = (name) => head.indexOf(name);
+    const cA = col("associate"), cT = col("walk-ins target"), cD = col("walk-ins done today"), cS = col("status");
+    if (cT < 0 || cD < 0) throw new Error("Target / Done columns not found");
+    const num = (v) => { const n = parseFloat(String(v == null ? "" : v).replace(/,/g, "")); return isNaN(n) ? 0 : n; };
+    const associates = [];
+    for (let i = h + 1; i < grid.length; i++) {
+      const r = grid[i] || [];
+      const email = String(r[cA] || "").trim();
+      if (!email || email.indexOf("@") < 0) continue;
+      associates.push({
+        email: email.toLowerCase(),
+        name: nameFromEmail(email),
+        target: num(r[cT]),
+        achieved: num(r[cD]),
+        status: cS >= 0 ? (String(r[cS] || "").trim() || "Working") : "Working"
+      });
+    }
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const date = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+    return {
+      ok: true, team: CFG.TEAM || "Team", date,
+      generatedAt: date + "T" + pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds()),
+      associates
+    };
+  }
+
+  // Minimal CSV parser (handles quotes, commas and new lines inside quotes).
+  function parseCSV(text) {
+    const rows = []; let row = [], cur = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(cur); cur = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cur); rows.push(row); row = []; cur = "";
+      } else cur += c;
+    }
+    if (cur !== "" || row.length) { row.push(cur); rows.push(row); }
+    return rows;
+  }
+
+  function nameFromEmail(email) {
+    return email.split("@")[0].replace(/[0-9]+$/, "").split(/[._]/).filter(Boolean)
+      .map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(" ");
+  }
+
+  // ---------- derived rows ----------
+  function rowsFor() {
+    const list = (state.data.associates || []).map((a) => {
+      const target = Number(a.target) || 0;
+      const achieved = Number(a.achieved) || 0;
+      const pct = target > 0 ? achieved / target : achieved > 0 ? 1 : 0;
+      const inactive = String(a.status || "").toLowerCase().replace(/\s+/g, " ") === "not working";
+      return Object.assign({}, a, { target, achieved, pct, inactive, gap: Math.max(target - achieved, 0) });
+    });
+
+    const active = list.filter((r) => !r.inactive);
+    active.sort((x, y) =>
+      y.pct - x.pct ||
+      y.achieved - x.achieved ||
+      x.name.localeCompare(y.name)
+    );
+    // competition ranking: equal % and equal achieved share a rank
+    active.forEach((r, i) => {
+      const prev = active[i - 1];
+      r.rank = prev && prev.pct === r.pct && prev.achieved === r.achieved ? prev.rank : i + 1;
+    });
+    const inactive = list.filter((r) => r.inactive).sort((x, y) => x.name.localeCompare(y.name));
+    inactive.forEach((r) => (r.rank = null));
+    return { active, inactive };
+  }
+
+  const tone = (pct) => (pct >= 1 ? "good" : pct >= 0.5 ? "mid" : "low");
+  const statusLabel = (r) =>
+    r.inactive ? ["off", "Not working"] :
+    r.pct >= 1 ? ["good", "Target hit"] :
+    r.pct >= 0.5 ? ["mid", "On track"] : ["low", "Behind"];
+  const fmtPct = (p) => Math.round(p * 100) + "%";
+  const fmt = (n) => Number(n || 0).toLocaleString("en-IN");
+
+  // ---------- render ----------
+  function render() {
+    const d = state.data;
+    $("title").textContent = CFG.TITLE;
+    document.title = CFG.TITLE + " · " + (d.team || "");
+    $("team").textContent = d.team || "Team";
+    $("today").textContent = niceDate(d.date);
+    $("updated").textContent = "Updated " + niceTime(d.generatedAt);
+    $("demoBadge").hidden = !DEMO;
+
+    const { active, inactive } = rowsFor();
+    renderKpis(active);
+    renderPodium(active);
+    renderTable(active, inactive);
+
+    $("footNote").textContent = DEMO
+      ? "Demo data shown (?demo=1). Remove it from the link to see live numbers."
+      : "Live from 'Walk-Ins Ranking' tab, Interval Report - Team Pravin · Auto-refresh every " + CFG.REFRESH_SECONDS + " sec";
+  }
+
+  function renderKpis(active) {
+    const target = active.reduce((s, r) => s + r.target, 0);
+    const ach = active.reduce((s, r) => s + r.achieved, 0);
+    const pct = target > 0 ? ach / target : 0;
+    const on = active.filter((r) => r.pct >= 1).length;
+
+    countUp($("kTarget"), target);
+    countUp($("kAch"), ach);
+    $("kPct").textContent = fmtPct(pct);
+    $("kGap").textContent = ach >= target ? "Target achieved" : fmt(target - ach) + " walk-ins to go";
+    $("kTargetFoot").textContent = active.length + " active counselors";
+    $("kAchFoot").textContent = "Done today";
+    countUp($("kOn"), on, " / " + active.length);
+    $("kOnFoot").textContent = on === active.length && on > 0 ? "Everyone on target" : (active.length - on) + " below target";
+
+    const C = 2 * Math.PI * 50;
+    $("ringFg").style.strokeDashoffset = C * (1 - Math.min(pct, 1));
+  }
+
+  function renderPodium(active) {
+    const top = active.slice(0, 3);
+    const order = [top[1], top[0], top[2]];
+    const cls = ["p2", "p1", "p3"];
+    $("podium").innerHTML = order
+      .map((r, i) =>
+        !r ? "<div></div>" :
+        `<div class="podium-card ${cls[i]}">
+          <div class="medal">${r.rank}</div>
+          <div class="avatar podium-avatar" style="background:${color(r.email)}">${initials(r.name)}</div>
+          <div class="podium-name">${esc(r.name)}</div>
+          <div class="podium-num">${fmt(r.achieved)}<small> / ${fmt(r.target)}</small></div>
+          <div class="podium-pct">${fmtPct(r.pct)} achieved</div>
+        </div>`
+      )
+      .join("");
+  }
+
+  function renderTable(active, inactive) {
+    const q = state.query.trim().toLowerCase();
+    let rows = active.concat(state.showInactive ? inactive : []);
+    if (q) rows = rows.filter((r) => r.name.toLowerCase().includes(q) || r.email.includes(q));
+
+
+    $("rows").innerHTML = rows
+      .map((r, i) => {
+        const t = tone(r.pct);
+        const [sc, sl] = statusLabel(r);
+        const badge = r.rank ? `<span class="rank-badge ${r.rank <= 3 ? "r" + r.rank : ""}">${r.rank}</span>` : `<span class="rank-badge">–</span>`;
+        return `<tr class="${r.inactive ? "inactive" : ""}" style="animation-delay:${i * 25}ms">
+          <td>${badge}</td>
+          <td><div class="person">
+            <div class="avatar" style="background:${color(r.email)}">${initials(r.name)}</div>
+            <div><div class="person-name">${esc(r.name)}</div><div class="person-mail">${esc(r.email)}</div></div>
+          </div></td>
+          <td class="num">${fmt(r.target)}</td>
+          <td class="num"><strong>${fmt(r.achieved)}</strong></td>
+          <td><div class="bar ${t}"><span data-w="${Math.min(r.pct, 1) * 100}"></span></div></td>
+          <td class="num pct ${t}">${fmtPct(r.pct)}</td>
+          <td class="num ${r.gap === 0 ? "gap-zero" : ""}">${r.gap === 0 ? "✓" : fmt(r.gap)}</td>
+          <td><span class="chip ${sc}">${sl}</span></td>
+        </tr>`;
+      })
+      .join("");
+    $("empty").hidden = rows.length > 0;
+    requestAnimationFrame(() =>
+      document.querySelectorAll(".bar > span").forEach((s) => (s.style.width = s.dataset.w + "%"))
+    );
+  }
+
+  // ---------- helpers ----------
+  function countUp(el, to, suffix) {
+    suffix = suffix || "";
+    const from = Number(el.dataset.v || 0);
+    el.dataset.v = to;
+    const t0 = performance.now(), dur = 700;
+    const step = (t) => {
+      const k = Math.min((t - t0) / dur, 1);
+      const e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(Math.round(from + (to - from) * e)) + suffix;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  function initials(name) {
+    return String(name).split(" ").filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join("");
+  }
+  function color(seed) {
+    let h = 0;
+    for (const ch of String(seed)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+    return `linear-gradient(135deg, hsl(${h} 70% 55%), hsl(${(h + 40) % 360} 70% 45%))`;
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function niceDate(iso) {
+    if (!iso) return "—";
+    const [y, m, d] = iso.split("-").map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short", year: "numeric" });
+  }
+  function niceTime(iso) {
+    if (!iso) return "";
+    const t = iso.split("T")[1] || "";
+    const [h, mi] = t.split(":").map(Number);
+    const ap = h >= 12 ? "PM" : "AM";
+    return ((h % 12) || 12) + ":" + String(mi).padStart(2, "0") + " " + ap;
+  }
+  let toastTimer;
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (el.hidden = true), 5000);
+  }
+
+  // Demo payload: sample numbers so the layout can be previewed without the API.
+  function demoPayload() {
+    const names = ["aarifa.bano", "pavan.kumar1", "faizan.ali", "harsh.raj", "naseeb.chandra", "arshad.raza",
+      "eram.akhtar", "sandeep.singh8", "rohit.vashishth", "harshita.gupta1", "amit.mishra10", "rahul.rohan", "deepak.sah"];
+    const done = [3, 2, 2, 0, 1, 2, 1, 0, 1, 2, 1, 0, 0];
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const date = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+    return {
+      ok: true, team: "Team Pravin", date,
+      generatedAt: date + "T" + pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":00",
+      associates: names.map((n, i) => ({
+        email: n + "@pw.live",
+        name: n.replace(/[0-9]+$/, "").split(".").map((p) => p[0].toUpperCase() + p.slice(1)).join(" "),
+        status: i >= 11 ? "Not working" : "Working",
+        target: 2, achieved: done[i]
+      }))
+    };
+  }
+
+  // ---------- events ----------
+  $("search").addEventListener("input", (e) => { state.query = e.target.value; if (state.data) render(); });
+  $("showInactive").addEventListener("change", (e) => { state.showInactive = e.target.checked; if (state.data) render(); });
+  $("refreshBtn").addEventListener("click", () => load(true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+
+  load();
+  setInterval(() => load(), Math.max(15, Number(CFG.REFRESH_SECONDS) || 30) * 1000);
+})();
+
+</script>
+</body>
+</html>
