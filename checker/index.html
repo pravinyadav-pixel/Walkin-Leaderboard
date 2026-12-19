@@ -54,11 +54,6 @@ textarea:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgb
 .btn.ghost{background:#fff;color:var(--navy2);border:1.5px solid var(--line);box-shadow:none}
 .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
 .hint{font-size:12px;color:var(--muted)}
-.recent{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.recent .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-right:2px}
-.rc{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--navy2);cursor:pointer}
-.rc:hover{border-color:var(--blue)}
-.rc i{font-style:normal;display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
 .err{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--nobg);color:var(--no);font-size:13px;font-weight:600;display:none}
 #out{margin-top:18px}
 .res{display:grid;grid-template-columns:auto 1fr;gap:20px;padding:24px;animation:in .25s ease}
@@ -178,7 +173,6 @@ footer a{color:var(--navy2)}
 
     <div class="meta">
       <span class="hint">Matches both the student's and the father's number · +91 and leading 0 are removed automatically</span>
-      <div class="recent" id="recent"></div>
     </div>
     <div class="err" id="err"></div>
   </section>
@@ -328,7 +322,6 @@ function checkSingle(){
   if (!n) return showErr('Please enter a phone number.');
   const r = lookup(n);
   renderOne(r);
-  if (r.valid) remember(r);
 }
 
 function checkBulk(){
@@ -417,18 +410,6 @@ function copyOne(o){
   navigator.clipboard?.writeText(t).then(()=>toast('Copied'), ()=>toast(t));
 }
 
-/* ===================== Recent searches ======================= */
-function remember(r){
-  let list=[]; try{ list = JSON.parse(store.get('walkinRecent')||'[]'); }catch(e){}
-  list = [{n:r.number,y:r.walkin}].concat(list.filter(x=>x.n!==r.number)).slice(0,6);
-  store.set('walkinRecent', JSON.stringify(list)); drawRecent();
-}
-function drawRecent(){
-  let list=[]; try{ list = JSON.parse(store.get('walkinRecent')||'[]'); }catch(e){}
-  $('recent').innerHTML = list.length ? '<span class="lbl">Recent</span>' + list.map(x =>
-    `<button class="rc" onclick="$('num').value='${x.n}';setMode('single');checkSingle()"><i style="background:${x.y?'var(--yes)':'var(--no)'}"></i>${x.n}</button>`).join('') : '';
-}
-
 /* ========================== UI ================================ */
 function setMode(m){
   $('single').style.display = m==='single'?'flex':'none';
@@ -454,7 +435,7 @@ file.addEventListener('change', () => file.files[0] && loadFromFile(file.files[0
 drop.addEventListener('drop', e => e.dataTransfer.files[0] && loadFromFile(e.dataTransfer.files[0]));
 
 /* ========================== Boot ============================== */
-drawRecent();
+store.del('walkinRecent');
 const src = new URLSearchParams(location.search).get('src') || DEFAULT_SOURCE || store.get('walkinSrc');
 if (src) loadFromUrl(src); else { $('liveTxt').textContent='Not connected'; showSetup(); }
 </script>
