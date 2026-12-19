@@ -29,7 +29,7 @@ h1{font-size:26px;font-weight:800;letter-spacing:-.4px}
 .pulse{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 0 0 rgba(61,220,132,.6);animation:p 2s infinite}
 .pulse.off{background:#f0a33a;animation:none}
 @keyframes p{70%{box-shadow:0 0 0 8px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:22px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:22px}
 .k{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:14px;padding:14px 16px}
 .k span{font-size:11px;text-transform:uppercase;letter-spacing:.7px;opacity:.65}
 .k b{display:block;font-size:20px;font-weight:700;margin-top:4px;color:#fff}
@@ -131,8 +131,6 @@ footer a{color:var(--navy2)}
       <div class="live"><span class="pulse off" id="pulse"></span><span id="liveTxt">Connecting to dump…</span></div>
     </div>
     <div class="kpis">
-      <div class="k"><span>Walk-in records</span><b id="kRec">—</b></div>
-      <div class="k"><span>Unique numbers</span><b id="kUni">—</b></div>
       <div class="k"><span>Data from</span><b id="kFrom">—</b></div>
       <div class="k"><span>Latest walk-in</span><b class="gold" id="kTo">—</b></div>
     </div>
@@ -265,8 +263,6 @@ function buildIndex(rows){
     add(r[iF], {date, ts, on:'Father'});
   }
   INDEX = map;
-  $('kRec').textContent = n.toLocaleString('en-IN');
-  $('kUni').textContent = map.size.toLocaleString('en-IN');
   $('kFrom').textContent = minS ? shortDate(minS) : '—';
   $('kTo').textContent = maxS ? maxS.replace(/,\s*\d{4},/, ',') : '—';
   $('pulse').classList.remove('off');
@@ -284,7 +280,7 @@ async function loadFromUrl(url){
     if (/^\s*</.test(text)) throw new Error('The link did not return CSV. Make sure it is published as CSV.');
     const n = buildIndex(parseCSV(text));
     $('liveTxt').textContent = 'Live · synced ' + new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
-    $('out').innerHTML=''; toast(n.toLocaleString('en-IN') + ' records loaded'); $('num').focus();
+    $('out').innerHTML=''; toast('Walk-in data loaded'); $('num').focus();
   }catch(e){
     $('out').innerHTML=''; $('liveTxt').textContent='Not connected';
     showSetup('Could not load the dump: ' + e.message);
@@ -297,7 +293,7 @@ function loadFromFile(file){
     const n = buildIndex(parseCSV(String(r.result)));
     $('setupCard').style.display='none'; $('searchCard').style.display='';
     $('liveTxt').textContent = 'File · ' + file.name;
-    toast(n.toLocaleString('en-IN') + ' records loaded'); $('num').focus();
+    toast('Walk-in data loaded'); $('num').focus();
   };
   r.readAsText(file);
 }
