@@ -196,7 +196,7 @@ footer a{color:var(--navy2)}
 <script>
 /* ======================= Configuration ======================= */
 // Published CSV link of the "Walk-In Dump_DB" tab. Leave empty to use the in-page setup.
-const DEFAULT_SOURCE = '';
+const DEFAULT_SOURCE = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTuyuM2YyKcnVLhXMVE4I2aAPeqsGotMEuAl5cXPLhMvj9WFG1MSF6eHYtlZpHN-XqkPnjhJC9Y5c3_/pub?gid=325005487&single=true&output=csv';
 
 /* ========================== State ============================ */
 const $ = id => document.getElementById(id);
@@ -455,7 +455,7 @@ drop.addEventListener('drop', e => e.dataTransfer.files[0] && loadFromFile(e.dat
 
 /* ========================== Boot ============================== */
 drawRecent();
-const src = new URLSearchParams(location.search).get('src') || store.get('walkinSrc') || DEFAULT_SOURCE;
+const src = new URLSearchParams(location.search).get('src') || DEFAULT_SOURCE || store.get('walkinSrc');
 if (src) loadFromUrl(src); else { $('liveTxt').textContent='Not connected'; showSetup(); }
 </script>
 </body>
